@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TruePulse" />
+  <title>TruePulse</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
+  <link rel="apple-touch-icon" href="./logo.jpg" />
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0d0f12;
+      --surface-2: #181c22;
+      --border: #262b33;
+      --text: #ffffff;
+      --text-muted: #8e96a4;
+      --accent: #0a84ff;
+      --accent-hover: #0070e0;
+      --bubble-me: #0a84ff;
+      --bubble-me-text: #ffffff;
+      --bubble-peer: #1f242c;
+      --bubble-peer-text: #ffffff;
+      --online: #30d158;
+      --danger: #ff453a;
+    }
+
+    [data-theme="light"] {
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --surface-2: #e9edf2;
+      --border: #d5dce4;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0a84ff;
+      --bubble-me: #0a84ff;
+      --bubble-me-text: #ffffff;
+      --bubble-peer: #e5e9f0;
+      --bubble-peer-text: #0f172a;
+      --online: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translate(-50%, -20px);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 2000;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .toast.success { border-color: var(--online); }
+
+    .auth-view {
+      height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .auth-brand { text-align: center; margin-bottom: 22px; }
+    .brand-logo {
+      width: 84px;
+      height: 84px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .auth-brand h1 { font-size: 1.5rem; letter-spacing: 0.5px; }
+    .auth-brand p { color: var(--text-muted); font-size: 0.88rem; margin-top: 4px; }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tab.active { background: var(--surface); color: var(--text); }
+
+    .auth-form, .profile-body { display: flex; flex-direction: column; gap: 13px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; color: var(--text-muted); }
+    input[type="text"], input[type="email"], input[type="password"], input[type="search"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      border: none;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    .app-view {
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .sidebar-header, .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      padding-top: max(10px, env(safe-area-inset-top));
+      border-bottom: 1px solid var(--border);
+      min-height: 62px;
+    }
+    .brand-inline { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand-logo-sm { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; }
+    .header-actions { display: flex; align-items: center; gap: 2px; }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.15rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--surface-2); }
+
+    .avatar-xs { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    .avatar-sm { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--surface-2); }
+    .avatar-lg { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; background: var(--surface-2); }
+    .avatar-wrap { position: relative; flex-shrink: 0; }
+    .status-dot {
+      position: absolute;
+      bottom: 0; right: 0;
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: var(--online);
+      border: 2px solid var(--surface);
+    }
+
+    .search-bar { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .search-results { max-height: 220px; overflow-y: auto; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    .chat-list { flex: 1; overflow-y: auto; padding: 6px; }
+    .empty-hint { color: var(--text-muted); font-size: 0.88rem; text-align: center; padding: 28px 18px; line-height: 1.5; }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+    .chat-item:hover { background: var(--surface-2); }
+    .chat-item.active { background: rgba(10, 132, 255, 0.16); }
+    .chat-item-body { flex: 1; min-width: 0; }
+    .chat-item-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .chat-item-name { font-weight: 600; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-item-time { font-size: 0.72rem; color: var(--text-muted); }
+    .chat-item-last { font-size: 0.83rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .chat-panel { display: flex; flex-direction: column; height: 100dvh; background: var(--bg); }
+    .chat-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: var(--text-muted); gap: 10px;
+    }
+    .chat-active { display: flex; flex-direction: column; height: 100%; }
+    .chat-header { background: var(--surface); gap: 6px; }
+    .chat-peer { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .peer-meta { display: flex; flex-direction: column; min-width: 0; }
+    .peer-meta strong { font-size: 0.96rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-status { font-size: 0.76rem; color: var(--text-muted); }
+    .peer-status.online { color: var(--online); }
+
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.peer { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 20px;
+      font-size: 0.94rem;
+      line-height: 1.38;
+      word-wrap: break-word;
+    }
+    .msg-row.me .msg-bubble { background: var(--bubble-me); color: var(--bubble-me-text); border-bottom-right-radius: 5px; }
+    .msg-row.peer .msg-bubble { background: var(--bubble-peer); color: var(--bubble-peer-text); border-bottom-left-radius: 5px; }
+    .msg-media { max-width: 240px; width: 100%; border-radius: 14px; display: block; margin-bottom: 4px; }
+
+    .msg-meta { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; padding: 0 4px; }
+    .msg-actions { display: inline-flex; gap: 6px; }
+    .msg-actions button { background: none; border: none; color: var(--text-muted); font-size: 0.7rem; cursor: pointer; }
+
+    .edit-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 16px; background: var(--surface-2); border-top: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--accent);
+    }
+
+    .message-form {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 10px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .message-form input[type="text"] {
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+    }
+    .btn-send {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .modal-card {
+      width: 100%; max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .avatar-edit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .muted-text { font-size: 0.82rem; color: var(--text-muted); text-align: center; }
+
+    .call-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 1500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+    }
+    .call-videos {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090b0f;
+    }
+    #remote-video { width: 100%; height: 100%; object-fit: cover; }
+    #local-video {
+      position: absolute;
+      top: max(18px, env(safe-area-inset-top));
+      right: 16px;
+      width: 110px;
+      height: 156px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 2px solid rgba(255,255,255,0.25);
+      background: #111;
+    }
+    .call-info {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+    }
+    .call-info h2 { font-size: 1.5rem; }
+    .call-info p { color: #d0d5dd; font-size: 0.92rem; margin-top: 4px; }
+    .call-controls {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+    .call-btn {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      border: none;
+      font-size: 1.4rem;
+      color: #fff;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .call-btn.hangup { background: var(--danger); }
+    .call-btn.answer { background: var(--online); }
+    .call-btn.mute { background: rgba(255,255,255,0.22); }
+
+    .mobile-only { display: none; }
+    @media (max-width: 768px) {
+      .app-view { grid-template-columns: 1fr; }
+      .chat-panel { display: none; }
+      .app-view.chat-open .sidebar { display: none; }
+      .app-view.chat-open .chat-panel { display: flex; }
+      .mobile-only { display: inline-flex; }
+      .msg-row { max-width: 86%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <section id="auth-view" class="auth-view">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./logo.jpg" alt="TruePulse" class="brand-logo" />
+        <h1>TruePulse</h1>
+        <p>Gerçek zamanlı mesajlaşma ve arama</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-tab="login">Giriş Yap</button>
+        <button type="button" class="auth-tab" data-tab="register">Kayıt Ol</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>E-posta
+          <input type="email" id="login-email" required placeholder="ornek@mail.com" autocomplete="email" />
+        </label>
+        <label>Şifre
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn-primary">Giriş Yap</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>Kullanıcı Adı
+          <input type="text" id="register-username" required minlength="3" maxlength="30" placeholder="baris_99" autocomplete="username" />
+        </label>
+        <label>E-posta
+          <input type="email" id="register-email" required placeholder="ornek@mail.com" autocomplete="email" />
+        </label>
+        <label>Şifre (en az 6 karakter)
+          <input type="password" id="register-password" required minlength="6" placeholder="••••••••" autocomplete="new-password" />
+        </label>
+        <button type="submit" class="btn-primary">Hesap Oluştur</button>
+      </form>
+    </div>
+  </section>
+
+  <main id="app-view" class="app-view hidden">
+    <aside id="sidebar" class="sidebar">
+      <header class="sidebar-header">
+        <div class="brand-inline">
+          <img src="./logo.jpg" alt="TruePulse" class="brand-logo-sm" />
+          <span>TruePulse</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btn-theme" class="icon-btn" title="Tema">🌓</button>
+          <button type="button" id="btn-notif" class="icon-btn" title="Bildirim İzni">🔔</button>
+          <button type="button" id="btn-profile" class="icon-btn" title="Profil">
+            <img id="my-avatar-sm" src="./logo.jpg" alt="Profil" class="avatar-xs" />
+          </button>
+        </div>
+      </header>
+
+      <div class="search-bar">
+        <input type="search" id="search-input" placeholder="Kullanıcı adı ara ve ekle..." autocomplete="off" />
+      </div>
+      <div id="user-search-results" class="search-results hidden"></div>
+      <div id="chat-list" class="chat-list">
+        <p class="empty-hint">Henüz sohbet yok. Yukarıdan arkadaşının kullanıcı adını aratarak başla.</p>
+      </div>
+    </aside>
+
+    <section id="chat-panel" class="chat-panel">
+      <div id="chat-empty" class="chat-empty">
+        <img src="./logo.jpg" alt="TruePulse" class="brand-logo" />
+        <h2>TruePulse</h2>
+        <p>Sohbet seç veya yeni kişi ara.</p>
+      </div>
+
+      <div id="chat-active" class="chat-active hidden">
+        <header class="chat-header">
+          <button type="button" id="btn-back" class="icon-btn mobile-only">←</button>
+          <div class="chat-peer">
+            <img id="peer-avatar" src="./logo.jpg" alt="Avatar" class="avatar-sm" />
+            <div class="peer-meta">
+              <strong id="peer-name">Kullanıcı</strong>
+              <span id="peer-status" class="peer-status">Çevrimdışı</span>
+            </div>
+          </div>
+          <button type="button" id="btn-audio-call" class="icon-btn" title="Sesli Ara">📞</button>
+          <button type="button" id="btn-video-call" class="icon-btn" title="Görüntülü Ara">📹</button>
+        </header>
+
+        <div id="messages-container" class="messages-container"></div>
+
+        <div id="edit-bar" class="edit-bar hidden">
+          <span>Mesajı düzenliyorsunuz</span>
+          <button type="button" id="btn-cancel-edit" class="icon-btn">✕</button>
+        </div>
+
+        <form id="message-form" class="message-form">
+          <label class="icon-btn" title="Anlık Fotoğraf Çek">
+            📷
+            <input type="file" id="camera-input" accept="image/*" capture="environment" hidden />
+          </label>
+          <label class="icon-btn" title="Galeriden Fotoğraf/Video">
+            📎
+            <input type="file" id="media-input" accept="image/*,video/*" hidden />
+          </label>
+          <input type="text" id="message-input" placeholder="Mesaj yaz..." autocomplete="off" />
+          <button type="submit" class="btn-send">➤</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="profile-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Profilim</h3>
+        <button type="button" id="btn-close-profile" class="icon-btn">✕</button>
+      </div>
+      <div class="profile-body">
+        <div class="avatar-edit">
+          <img id="profile-avatar-preview" src="./logo.jpg" alt="Avatar" class="avatar-lg" />
+          <label class="btn-secondary">
+            Fotoğraf Değiştir
+            <input type="file" id="profile-avatar-input" accept="image/*" hidden />
+          </label>
+        </div>
+        <label>Kullanıcı Adı
+          <input type="text" id="profile-username" minlength="3" maxlength="30" />
+        </label>
+        <p class="muted-text" id="profile-email"></p>
+        <div class="modal-actions">
+          <button type="button" id="btn-save-profile" class="btn-primary">Kaydet</button>
+          <button type="button" id="btn-logout" class="btn-danger">Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="call-overlay" class="call-overlay hidden">
+    <div class="call-videos">
+      <video id="remote-video" autoplay playsinline></video>
+      <video id="local-video" autoplay playsinline muted></video>
+    </div>
+    <div class="call-info">
+      <h2 id="call-peer-name">Aranıyor...</h2>
+      <p id="call-status-text">Bağlanıyor...</p>
+    </div>
+    <div class="call-controls">
+      <button type="button" id="btn-call-mute" class="call-btn mute hidden">🎤</button>
+      <button type="button" id="btn-call-answer" class="call-btn answer hidden">📞</button>
+      <button type="button" id="btn-call-hangup" class="call-btn hangup">✕</button>
+    </div>
+  </div>
+ <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth, setPersistence, browserLocalPersistence,
+      createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, addDoc, deleteDoc,
+      collection, query, where, orderBy, onSnapshot, serverTimestamp, getDocs, limit, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import {
+      getStorage, ref, uploadBytes, getDownloadURL
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBo_WUAZ06JsB-x-dgYUkQqDSBrsKFE9vM",
+      authDomain: "truepulse-68f4f.firebaseapp.com",
+      projectId: "truepulse-68f4f",
+      storageBucket: "truepulse-68f4f.firebasestorage.app",
+      messagingSenderId: "735296841670",
+      appId: "1:735296841670:web:8ec50bb57fefbd876174c7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const storage = getStorage(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+    const LOGO = "./logo.jpg";
+    const ICE_SERVERS = {
+      iceServers: [
+        { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+      ]
+    };
+
+    let currentUser = null;
+    let currentProfile = null;
+    let activeChatId = null;
+    let activePeer = null;
+    let editingMessageId = null;
+    let unsubChats = null;
+    let unsubMessages = null;
+    let unsubPeer = null;
+    let unsubIncomingCalls = null;
+    let presenceTimer = null;
+    const userCache = new Map();
+
+    let pc = null;
+    let localStream = null;
+    let activeCallDocId = null;
+    let unsubActiveCall = null;
+    let isMuted = false;
+
+    const escapeHTML = (s = "") => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    const norm = (s = "") => s.trim().toLowerCase();
+    const getChatId = (a, b) => [a, b].sort().join("__");
+    const fmtTime = (ts) => ts ? (ts.toDate ? ts.toDate() : new Date(ts)).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
+
+    let toastT;
+    function toast(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      clearTimeout(toastT);
+      toastT = setTimeout(() => el.className = "toast", 3200);
+    }
+
+    const savedTheme = localStorage.getItem("tp-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("btn-theme").onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("tp-theme", next);
+    };
+
+    document.getElementById("btn-notif").onclick = async () => {
+      if (!("Notification" in window)) return toast("Tarayıcı bildirim desteklemiyor.", "error");
+      const p = await Notification.requestPermission();
+      toast(p === "granted" ? "Bildirimler açıldı!" : "İzin verilmedi.", p === "granted" ? "success" : "info");
+    };
+
+    document.querySelectorAll(".auth-tab").forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        const isLogin = tab.dataset.tab === "login";
+        document.getElementById("login-form").classList.toggle("hidden", !isLogin);
+        document.getElementById("register-form").classList.toggle("hidden", isLogin);
+      };
+    });
+
+    document.getElementById("register-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("register-username").value.trim();
+      const email = document.getElementById("register-email").value.trim();
+      const password = document.getElementById("register-password").value;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await setDoc(doc(db, "users", cred.user.uid), {
+          uid: cred.user.uid, username, usernameLower: norm(username),
+          email, photoURL: "", isOnline: true, lastSeen: serverTimestamp()
+        });
+        toast("Hesap oluşturuldu!", "success");
+      } catch (err) {
+        toast("Kayıt hatası: " + err.message, "error");
+      }
+    };
+
+    document.getElementById("login-form").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("login-email").value.trim(),
+          document.getElementById("login-password").value
+        );
+      } catch {
+        toast("E-posta veya şifre hatalı.", "error");
+      }
+    };
+
+    const setPresence = (online) => {
+      if (!currentUser) return;
+      updateDoc(doc(db, "users", currentUser.uid), { isOnline: online, lastSeen: serverTimestamp() }).catch(()=>{});
+    };
+    window.addEventListener("visibilitychange", () => currentUser && setPresence(!document.hidden));
+    window.addEventListener("beforeunload", () => currentUser && setPresence(false));
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        const snap = await getDoc(doc(db, "users", user.uid));
+        currentProfile = snap.exists() ? snap.data() : { uid: user.uid, username: user.email.split("@")[0], email: user.email, photoURL: "" };
+        document.getElementById("my-avatar-sm").src = currentProfile.photoURL || LOGO;
+        document.getElementById("auth-view").classList.add("hidden");
+        document.getElementById("app-view").classList.remove("hidden");
+        setPresence(true);
+        clearInterval(presenceTimer);
+        presenceTimer = setInterval(() => setPresence(true), 60000);
+        subscribeChats();
+        listenIncomingCalls();
+      } else {
+        currentUser = null;
+        clearInterval(presenceTimer);
+        if (unsubChats) unsubChats();
+        if (unsubMessages) unsubMessages();
+        if (unsubPeer) unsubPeer();
+        if (unsubIncomingCalls) unsubIncomingCalls();
+        document.getElementById("auth-view").classList.remove("hidden");
+        document.getElementById("app-view").classList.add("hidden");
+      }
+    });
+
+    async function getUser(uid) {
+      if (userCache.has(uid)) return userCache.get(uid);
+      const s = await getDoc(doc(db, "users", uid));
+      const d = s.exists() ? s.data() : { uid, username: "Kullanıcı", photoURL: "", isOnline: false };
+      userCache.set(uid, d);
+      return d;
+    }
+
+    function subscribeChats() {
+      const q = query(collection(db, "chats"), where("participants", "array-contains", currentUser.uid));
+      unsubChats = onSnapshot(q, async (snap) => {
+        const listEl = document.getElementById("chat-list");
+        if (snap.empty) {
+          listEl.innerHTML = `<p class="empty-hint">Henüz sohbet yok. Yukarıdan arkadaşının kullanıcı adını aratarak başla.</p>`;
+          return;
+        }
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+        const rows = [];
+        for (const c of docs) {
+          const peerId = c.participants.find(x => x !== currentUser.uid);
+          const peer = await getUser(peerId);
+          rows.push(`
+            <div class="chat-item ${c.id === activeChatId ? "active" : ""}" data-peer="${peer.uid}">
+              <div class="avatar-wrap">
+                <img src="${escapeHTML(peer.photoURL || LOGO)}" class="avatar-sm" alt="" />
+                ${peer.isOnline ? `<span class="status-dot"></span>` : ""}
+              </div>
+              <div class="chat-item-body">
+                <div class="chat-item-top">
+                  <span class="chat-item-name">${escapeHTML(peer.username)}</span>
+                  <span class="chat-item-time">${fmtTime(c.updatedAt)}</span>
+                </div>
+                <div class="chat-item-last">${escapeHTML(c.lastMessage || "Sohbet başladı")}</div>
+              </div>
+            </div>`);
+        }
+        listEl.innerHTML = rows.join("");
+        listEl.querySelectorAll(".chat-item").forEach(el => el.onclick = () => openChat(el.dataset.peer));
+      });
+    }
+  let sTimer;
+    const searchInput = document.getElementById("search-input");
+    const searchResults = document.getElementById("user-search-results");
+    searchInput.oninput = () => {
+      clearTimeout(sTimer);
+      const t = norm(searchInput.value);
+      if (t.length < 2) { searchResults.classList.add("hidden"); return; }
+      sTimer = setTimeout(async () => {
+        const q = query(collection(db, "users"), where("usernameLower", ">=", t), where("usernameLower", "<=", t + "\uf8ff"), limit(8));
+        const snap = await getDocs(q);
+        const list = snap.docs.map(d => d.data()).filter(u => u.uid !== currentUser.uid);
+        searchResults.innerHTML = list.length ? list.map(u => `
+          <div class="chat-item" data-uid="${u.uid}">
+            <img src="${escapeHTML(u.photoURL || LOGO)}" class="avatar-sm" alt="" />
+            <div class="chat-item-body"><div class="chat-item-name">${escapeHTML(u.username)}</div><div class="chat-item-last">Mesajlaşmak için dokun</div></div>
+          </div>`).join("") : `<p class="empty-hint" style="padding:12px">Kullanıcı bulunamadı</p>`;
+        searchResults.querySelectorAll(".chat-item").forEach(el => el.onclick = () => {
+          searchInput.value = "";
+          searchResults.classList.add("hidden");
+          openChat(el.dataset.uid);
+        });
+        searchResults.classList.remove("hidden");
+      }, 250);
+    };
+
+    async function openChat(peerId) {
+      activeChatId = getChatId(currentUser.uid, peerId);
+      activePeer = await getUser(peerId);
+      const refDoc = doc(db, "chats", activeChatId);
+      const s = await getDoc(refDoc);
+      if (!s.exists()) {
+        await setDoc(refDoc, { participants: [currentUser.uid, peerId].sort(), lastMessage: "", updatedAt: serverTimestamp() });
+      }
+      document.getElementById("chat-empty").classList.add("hidden");
+      document.getElementById("chat-active").classList.remove("hidden");
+      document.getElementById("app-view").classList.add("chat-open");
+      document.getElementById("peer-avatar").src = activePeer.photoURL || LOGO;
+      document.getElementById("peer-name").textContent = activePeer.username;
+
+      if (unsubPeer) unsubPeer();
+      unsubPeer = onSnapshot(doc(db, "users", peerId), snap => {
+        if (!snap.exists()) return;
+        const p = snap.data();
+        const st = document.getElementById("peer-status");
+        st.textContent = p.isOnline ? "Çevrimiçi" : "Çevrimdışı";
+        st.classList.toggle("online", !!p.isOnline);
+      });
+
+      if (unsubMessages) unsubMessages();
+      const q = query(collection(db, "chats", activeChatId, "messages"), orderBy("createdAt", "asc"));
+      let first = true;
+      unsubMessages = onSnapshot(q, snap => {
+        const container = document.getElementById("messages-container");
+        const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        container.innerHTML = msgs.map(m => {
+          const isMe = m.senderId === currentUser.uid;
+          const isRead = isMe && (m.readBy || []).includes(activePeer.uid);
+          if (!isMe && !(m.readBy || []).includes(currentUser.uid)) {
+            updateDoc(doc(db, "chats", activeChatId, "messages", m.id), { readBy: arrayUnion(currentUser.uid) }).catch(()=>{});
+            if (!first && document.hidden && Notification.permission === "granted") {
+              new Notification(activePeer.username, { body: m.text || "Medya gönderdi", icon: LOGO });
+            }
+          }
+          const media = m.mediaURL
+            ? (m.mediaType === "video"
+                ? `<video src="${escapeHTML(m.mediaURL)}" controls class="msg-media"></video>`
+                : `<img src="${escapeHTML(m.mediaURL)}" class="msg-media" loading="lazy" />`)
+            : "";
+          return `
+            <div class="msg-row ${isMe ? "me" : "peer"}">
+              <div class="msg-bubble">${media}${m.text ? `<div>${escapeHTML(m.text)}</div>` : ""}</div>
+              <div class="msg-meta">
+                ${isMe ? `<span class="msg-actions">
+                  ${m.text ? `<button data-edit="${m.id}" data-txt="${escapeHTML(m.text)}">Düzenle</button>` : ""}
+                  <button data-del="${m.id}">Sil</button>
+                </span>` : ""}
+                <span>${m.edited ? "düzenlendi · " : ""}${fmtTime(m.createdAt)}</span>
+                ${isMe ? `<span>${isRead ? "✓✓" : "✓"}</span>` : ""}
+              </div>
+            </div>`;
+        }).join("");
+        first = false;
+        container.scrollTop = container.scrollHeight;
+
+        container.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+          editingMessageId = b.dataset.edit;
+          document.getElementById("message-input").value = b.dataset.txt;
+          document.getElementById("edit-bar").classList.remove("hidden");
+        });
+        container.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+          await deleteDoc(doc(db, "chats", activeChatId, "messages", b.dataset.del));
+        });
+      });
+    }
+
+    document.getElementById("btn-back").onclick = () => document.getElementById("app-view").classList.remove("chat-open");
+    document.getElementById("btn-cancel-edit").onclick = () => {
+      editingMessageId = null;
+      document.getElementById("message-input").value = "";
+      document.getElementById("edit-bar").classList.add("hidden");
+    };
+
+    document.getElementById("message-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("message-input");
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+      if (editingMessageId) {
+        await updateDoc(doc(db, "chats", activeChatId, "messages", editingMessageId), { text, edited: true });
+        editingMessageId = null;
+        document.getElementById("edit-bar").classList.add("hidden");
+      } else {
+        await addDoc(collection(db, "chats", activeChatId, "messages"), {
+          senderId: currentUser.uid, text, mediaURL: "", mediaType: "", readBy: [currentUser.uid], edited: false, createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, "chats", activeChatId), { lastMessage: text, updatedAt: serverTimestamp() });
+      }
+      input.value = "";
+    };
+
+    async function uploadMedia(file) {
+      if (!file || !activeChatId) return;
+      toast("Gönderiliyor...");
+      try {
+        const isVideo = file.type.startsWith("video/");
+        const sRef = ref(storage, `chats/${activeChatId}/${Date.now()}_${file.name}`);
+        await uploadBytes(sRef, file);
+        const url = await getDownloadURL(sRef);
+        await addDoc(collection(db, "chats", activeChatId, "messages"), {
+          senderId: currentUser.uid, text: "", mediaURL: url, mediaType: isVideo ? "video" : "image", readBy: [currentUser.uid], edited: false, createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, "chats", activeChatId), { lastMessage: isVideo ? "🎥 Video" : "📷 Fotoğraf", updatedAt: serverTimestamp() });
+        toast("Gönderildi!", "success");
+      } catch (err) {
+        toast("Medya yüklenemedi (Firebase Storage açık mı?)", "error");
+      }
+    }
+    document.getElementById("media-input").onchange = (e) => { uploadMedia(e.target.files[0]); e.target.value = ""; };
+    document.getElementById("camera-input").onchange = (e) => { uploadMedia(e.target.files[0]); e.target.value = ""; };
+
+    const pModal = document.getElementById("profile-modal");
+    document.getElementById("btn-profile").onclick = () => {
+      document.getElementById("profile-username").value = currentProfile.username || "";
+      document.getElementById("profile-email").textContent = currentUser.email || "";
+      document.getElementById("profile-avatar-preview").src = currentProfile.photoURL || LOGO;
+      pModal.classList.remove("hidden");
+    };
+    document.getElementById("btn-close-profile").onclick = () => pModal.classList.add("hidden");
+    document.getElementById("profile-avatar-input").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const sRef = ref(storage, `avatars/${currentUser.uid}/${Date.now()}_${f.name}`);
+        await uploadBytes(sRef, f);
+        const url = await getDownloadURL(sRef);
+        await updateDoc(doc(db, "users", currentUser.uid), { photoURL: url });
+        currentProfile.photoURL = url;
+        document.getElementById("profile-avatar-preview").src = url;
+        document.getElementById("my-avatar-sm").src = url;
+        toast("Profil fotoğrafı güncellendi!", "success");
+      } catch {
+        toast("Fotoğraf yüklenemedi (Storage kontrol et).", "error");
+      }
+    };
+    document.getElementById("btn-save-profile").onclick = async () => {
+      const u = document.getElementById("profile-username").value.trim();
+      if (u.length < 3) return toast("En az 3 karakter olmalı.", "error");
+      await updateDoc(doc(db, "users", currentUser.uid), { username: u, usernameLower: norm(u) });
+      currentProfile.username = u;
+      pModal.classList.add("hidden");
+      toast("Kaydedildi!", "success");
+    };
+    document.getElementById("btn-logout").onclick = async () => {
+      setPresence(false);
+      await signOut(auth);
+      pModal.classList.add("hidden");
+    };
+
+    const callOverlay = document.getElementById("call-overlay");
+    const callPeerName = document.getElementById("call-peer-name");
+    const callStatusText = document.getElementById("call-status-text");
+    const btnAnswer = document.getElementById("btn-call-answer");
+    const btnHangup = document.getElementById("btn-call-hangup");
+    const btnMute = document.getElementById("btn-call-mute");
+    const localVideo = document.getElementById("local-video");
+    const remoteVideo = document.getElementById("remote-video");
+
+    async function startCall(video = false) {
+      if (!activePeer) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
+        localVideo.srcObject = localStream;
+        localVideo.classList.toggle("hidden", !video);
+
+        pc = new RTCPeerConnection(ICE_SERVERS);
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+        const remoteStream = new MediaStream();
+        remoteVideo.srcObject = remoteStream;
+        pc.ontrack = (e) => e.streams[0].getTracks().forEach(t => remoteStream.addTrack(t));
+
+        const callRef = doc(collection(db, "calls"));
+        activeCallDocId = callRef.id;
+        const callerCandidates = collection(callRef, "callerCandidates");
+        const calleeCandidates = collection(callRef, "calleeCandidates");
+
+        pc.onicecandidate = (e) => { if (e.candidate) addDoc(callerCandidates, e.candidate.toJSON()); };
+
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await setDoc(callRef, {
+          callerId: currentUser.uid,
+          callerName: currentProfile.username,
+          calleeId: activePeer.uid,
+          video,
+          status: "ringing",
+          offer: { type: offer.type, sdp: offer.sdp },
+          createdAt: serverTimestamp()
+        });
+
+        callPeerName.textContent = activePeer.username;
+        callStatusText.textContent = video ? "Görüntülü aranıyor..." : "Sesli aranıyor...";
+        btnAnswer.classList.add("hidden");
+        btnMute.classList.remove("hidden");
+        callOverlay.classList.remove("hidden");
+
+        unsubActiveCall = onSnapshot(callRef, async (snap) => {
+          const data = snap.data();
+          if (!data || data.status === "ended") return endCall(false);
+          if (data.answer && !pc.currentRemoteDescription) {
+            await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+            callStatusText.textContent = "Görüşmede";
+          }
+        });
+        onSnapshot(calleeCandidates, (snap) => {
+          snap.docChanges().forEach(ch => {
+            if (ch.type === "added") pc?.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
+          });
+        });
+      } catch (err) {
+        toast("Mikrofon/Kamera izni gerekli!", "error");
+        endCall(false);
+      }
+    }
+
+    function listenIncomingCalls() {
+      const q = query(collection(db, "calls"), where("calleeId", "==", currentUser.uid), where("status", "==", "ringing"));
+      unsubIncomingCalls = onSnapshot(q, (snap) => {
+        if (snap.empty || activeCallDocId) return;
+        const d = snap.docs[0];
+        const call = d.data();
+        activeCallDocId = d.id;
+        callPeerName.textContent = call.callerName || "Gelen Arama";
+        callStatusText.textContent = call.video ? "Gelen Görüntülü Arama" : "Gelen Sesli Arama";
+        btnAnswer.classList.remove("hidden");
+        btnMute.classList.add("hidden");
+        callOverlay.classList.remove("hidden");
+
+        btnAnswer.onclick = async () => {
+          try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: !!call.video });
+            localVideo.srcObject = localStream;
+            localVideo.classList.toggle("hidden", !call.video);
+
+            pc = new RTCPeerConnection(ICE_SERVERS);
+            localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+            const remoteStream = new MediaStream();
+            remoteVideo.srcObject = remoteStream;
+            pc.ontrack = (e) => e.streams[0].getTracks().forEach(t => remoteStream.addTrack(t));
+
+            const callRef = doc(db, "calls", d.id);
+            const callerCandidates = collection(callRef, "callerCandidates");
+            const calleeCandidates = collection(callRef, "calleeCandidates");
+            pc.onicecandidate = (e) => { if (e.candidate) addDoc(calleeCandidates, e.candidate.toJSON()); };
+
+            await pc.setRemoteDescription(new RTCSessionDescription(call.offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await updateDoc(callRef, { answer: { type: answer.type, sdp: answer.sdp }, status: "accepted" });
+
+            btnAnswer.classList.add("hidden");
+            btnMute.classList.remove("hidden");
+            callStatusText.textContent = "Görüşmede";
+
+            unsubActiveCall = onSnapshot(callRef, (s) => {
+              if (!s.exists() || s.data().status === "ended") endCall(false);
+            });
+            onSnapshot(callerCandidates, (s) => {
+              s.docChanges().forEach(ch => {
+                if (ch.type === "added") pc?.addIceCandidate(new RTCIceCandidate(ch.doc.data()));
+              });
+            });
+          } catch {
+            toast("Kamera/mikrofon açılamadı.", "error");
+            endCall(true);
+          }
+        };
+      });
+    }
+
+    async function endCall(updateDb = true) {
+      if (updateDb && activeCallDocId) {
+        updateDoc(doc(db, "calls", activeCallDocId), { status: "ended" }).catch(()=>{});
+      }
+      if (unsubActiveCall) { unsubActiveCall(); unsubActiveCall = null; }
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      activeCallDocId = null;
+      isMuted = false;
+      btnMute.textContent = "🎤";
+      callOverlay.classList.add("hidden");
+    }
+
+    btnHangup.onclick = () => endCall(true);
+    btnMute.onclick = () => {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      btnMute.textContent = isMuted ? "🔇" : "🎤";
+    };
+    document.getElementById("btn-audio-call").onclick = () => startCall(false);
+    document.getElementById("btn-video-call").onclick = () => startCall(true);
+  </script>
+</body>
+</html>
