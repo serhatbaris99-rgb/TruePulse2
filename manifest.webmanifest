@@ -1,0 +1,19 @@
+{
+  "name": "TruePulse",
+  "short_name": "TruePulse",
+  "description": "TruePulse - Hızlı ve güvenli gerçek zamanlı mesajlaşma.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "./logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
