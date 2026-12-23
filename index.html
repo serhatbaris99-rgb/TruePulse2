@@ -443,6 +443,7 @@
           <span>TruePulse</span>
         </div>
         <div class="header-actions">
+          <button type="button" id="btn-self-chat" class="icon-btn" title="Kendime Mesaj">📝</button>
           <button type="button" id="btn-theme" class="icon-btn" title="Tema">🌓</button>
           <button type="button" id="btn-notif" class="icon-btn" title="Bildirim İzni">🔔</button>
           <button type="button" id="btn-profile" class="icon-btn" title="Profil">
@@ -545,7 +546,7 @@
       <button type="button" id="btn-call-hangup" class="call-btn hangup">✕</button>
     </div>
   </div>
- <script type="module">
+  <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
     import {
       getAuth, setPersistence, browserLocalPersistence,
@@ -712,20 +713,23 @@
       unsubChats = onSnapshot(q, async (snap) => {
         const listEl = document.getElementById("chat-list");
         if (snap.empty) {
-          listEl.innerHTML = `<p class="empty-hint">Henüz sohbet yok. Yukarıdan arkadaşının kullanıcı adını aratarak başla.</p>`;
+          listEl.innerHTML = `<p class="empty-hint">Henüz sohbet yok. Yukarıdan arkadaşının kullanıcı adını aratarak başla veya 📝 ile kendine not yaz.</p>`;
           return;
         }
         const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
           .sort((a,b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
         const rows = [];
         for (const c of docs) {
-          const peerId = c.participants.find(x => x !== currentUser.uid);
-          const peer = await getUser(peerId);
+          const isSelf = c.participants.every(x => x === currentUser.uid);
+          const peerId = isSelf ? currentUser.uid : c.participants.find(x => x !== currentUser.uid);
+          const peer = isSelf
+            ? { ...currentProfile, username: `${currentProfile.username} (Sen)` }
+            : await getUser(peerId);
           rows.push(`
             <div class="chat-item ${c.id === activeChatId ? "active" : ""}" data-peer="${peer.uid}">
               <div class="avatar-wrap">
                 <img src="${escapeHTML(peer.photoURL || LOGO)}" class="avatar-sm" alt="" />
-                ${peer.isOnline ? `<span class="status-dot"></span>` : ""}
+                ${!isSelf && peer.isOnline ? `<span class="status-dot"></span>` : ""}
               </div>
               <div class="chat-item-body">
                 <div class="chat-item-top">
@@ -740,7 +744,7 @@
         listEl.querySelectorAll(".chat-item").forEach(el => el.onclick = () => openChat(el.dataset.peer));
       });
     }
-  let sTimer;
+    let sTimer;
     const searchInput = document.getElementById("search-input");
     const searchResults = document.getElementById("user-search-results");
     searchInput.oninput = () => {
@@ -750,12 +754,18 @@
       sTimer = setTimeout(async () => {
         const q = query(collection(db, "users"), where("usernameLower", ">=", t), where("usernameLower", "<=", t + "\uf8ff"), limit(8));
         const snap = await getDocs(q);
-        const list = snap.docs.map(d => d.data()).filter(u => u.uid !== currentUser.uid);
-        searchResults.innerHTML = list.length ? list.map(u => `
+        const list = snap.docs.map(d => d.data());
+        searchResults.innerHTML = list.length ? list.map(u => {
+          const isMe = u.uid === currentUser.uid;
+          return `
           <div class="chat-item" data-uid="${u.uid}">
             <img src="${escapeHTML(u.photoURL || LOGO)}" class="avatar-sm" alt="" />
-            <div class="chat-item-body"><div class="chat-item-name">${escapeHTML(u.username)}</div><div class="chat-item-last">Mesajlaşmak için dokun</div></div>
-          </div>`).join("") : `<p class="empty-hint" style="padding:12px">Kullanıcı bulunamadı</p>`;
+            <div class="chat-item-body">
+              <div class="chat-item-name">${escapeHTML(u.username)}${isMe ? " (Sen)" : ""}</div>
+              <div class="chat-item-last">${isMe ? "Kendine mesaj / notlarım" : "Mesajlaşmak için dokun"}</div>
+            </div>
+          </div>`;
+        }).join("") : `<p class="empty-hint" style="padding:12px">Kullanıcı bulunamadı</p>`;
         searchResults.querySelectorAll(".chat-item").forEach(el => el.onclick = () => {
           searchInput.value = "";
           searchResults.classList.add("hidden");
@@ -766,8 +776,11 @@
     };
 
     async function openChat(peerId) {
+      const isSelf = peerId === currentUser.uid;
       activeChatId = getChatId(currentUser.uid, peerId);
-      activePeer = await getUser(peerId);
+      activePeer = isSelf
+        ? { ...currentProfile, username: `${currentProfile.username} (Sen)` }
+        : await getUser(peerId);
       const refDoc = doc(db, "chats", activeChatId);
       const s = await getDoc(refDoc);
       if (!s.exists()) {
@@ -780,13 +793,18 @@
       document.getElementById("peer-name").textContent = activePeer.username;
 
       if (unsubPeer) unsubPeer();
-      unsubPeer = onSnapshot(doc(db, "users", peerId), snap => {
-        if (!snap.exists()) return;
-        const p = snap.data();
-        const st = document.getElementById("peer-status");
-        st.textContent = p.isOnline ? "Çevrimiçi" : "Çevrimdışı";
-        st.classList.toggle("online", !!p.isOnline);
-      });
+      const st = document.getElementById("peer-status");
+      if (isSelf) {
+        st.textContent = "Kayıtlı Mesajlar";
+        st.classList.add("online");
+      } else {
+        unsubPeer = onSnapshot(doc(db, "users", peerId), snap => {
+          if (!snap.exists()) return;
+          const p = snap.data();
+          st.textContent = p.isOnline ? "Çevrimiçi" : "Çevrimdışı";
+          st.classList.toggle("online", !!p.isOnline);
+        });
+      }
 
       if (unsubMessages) unsubMessages();
       const q = query(collection(db, "chats", activeChatId, "messages"), orderBy("createdAt", "asc"));
@@ -796,7 +814,7 @@
         const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         container.innerHTML = msgs.map(m => {
           const isMe = m.senderId === currentUser.uid;
-          const isRead = isMe && (m.readBy || []).includes(activePeer.uid);
+          const isRead = isMe && (isSelf || (m.readBy || []).includes(activePeer.uid));
           if (!isMe && !(m.readBy || []).includes(currentUser.uid)) {
             updateDoc(doc(db, "chats", activeChatId, "messages", m.id), { readBy: arrayUnion(currentUser.uid) }).catch(()=>{});
             if (!first && document.hidden && Notification.permission === "granted") {
@@ -928,7 +946,7 @@
     const remoteVideo = document.getElementById("remote-video");
 
     async function startCall(video = false) {
-      if (!activePeer) return;
+      if (!activePeer || activePeer.uid === currentUser.uid) return toast("Kendini arayamazsın.", "info");
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video });
         localVideo.srcObject = localStream;
@@ -1061,6 +1079,7 @@
     };
     document.getElementById("btn-audio-call").onclick = () => startCall(false);
     document.getElementById("btn-video-call").onclick = () => startCall(true);
+    document.getElementById("btn-self-chat").onclick = () => openChat(currentUser.uid);
   </script>
 </body>
 </html>
